@@ -34,7 +34,7 @@ struct ReactionListView: View {
     var filtered: [Reaction] {
         Reactions.all.filter { r in
             (!starredOnly || stars.contains(r.id)) &&
-            (search.isEmpty || r.agent.contains(search) || r.note.contains(search) || r.product.contains(search))
+            (search.isEmpty || r.agent.contains(search) || r.name.contains(search) || r.note.contains(search) || r.product.contains(search))
         }
     }
     var body: some View {
@@ -54,6 +54,7 @@ struct ReactionListView: View {
                                 ForEach(items) { r in
                                     VStack(alignment: .leading, spacing: 8) {
                                         HStack(alignment: .top) {
+                                            Text(r.name).font(.subheadline.weight(.semibold))
                                             Text(kind.rawValue).font(.caption.bold())
                                                 .padding(.horizontal, 8).padding(.vertical, 4)
                                                 .background(kind == .oxidant ? Color.blue.opacity(0.18) : Color.orange.opacity(0.20), in: Capsule())
@@ -96,7 +97,7 @@ struct ReactionListView: View {
 
 // MARK: - Quiz home
 enum QuizMode: String, CaseIterable, Identifiable {
-    case typeJudge, product, equation, agentFromEquation
+    case typeJudge, product, equation, agentFromEquation, nameToAgent
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -104,6 +105,7 @@ enum QuizMode: String, CaseIterable, Identifiable {
         case .product: return "生成物を答える"
         case .equation: return "式を4択で答える"
         case .agentFromEquation: return "式から物質を答える"
+        case .nameToAgent: return "名称から物質を答える"
         }
     }
     var subtitle: String {
@@ -112,6 +114,7 @@ enum QuizMode: String, CaseIterable, Identifiable {
         case .product: return "物質から生成物を4択で当てる"
         case .equation: return "物質と生成物から、正しい半反応式を4択で選ぶ"
         case .agentFromEquation: return "半反応式を見て、その酸化剤／還元剤がどれか4択で当てる"
+        case .nameToAgent: return "名称（過酸化水素など）を見て、その物質の化学式を4択で当てる"
         }
     }
     var icon: String {
@@ -120,6 +123,7 @@ enum QuizMode: String, CaseIterable, Identifiable {
         case .product: return "flask.fill"
         case .equation: return "function"
         case .agentFromEquation: return "doc.text.magnifyingglass"
+        case .nameToAgent: return "tag.fill"
         }
     }
 }
@@ -225,6 +229,7 @@ struct QuizView: View {
                         VStack(spacing: 8) {
                             Text(selected == q.correct ? "正解！ 🎉" : "不正解… 正解は下の式を確認")
                                 .font(.headline).foregroundStyle(selected == q.correct ? .green : .red)
+                            Text(q.reaction.name).font(.subheadline.weight(.semibold))
                             HStack(spacing: 6) {
                                 ChemText(markup: q.reaction.agentLabel, size: 15, weight: .bold)
                                 Text("→").foregroundStyle(.secondary)
@@ -252,6 +257,7 @@ struct QuizView: View {
         case .product: return "この物質の生成物は？"
         case .equation: return "正しい半反応式はどれ？"
         case .agentFromEquation: return "この式で、酸化剤／還元剤として働く物質は？"
+        case .nameToAgent: return "この名称の物質はどれ？"
         }
     }
     @ViewBuilder func promptView(_ q: QuizQuestion) -> some View {
@@ -267,6 +273,12 @@ struct QuizView: View {
         case .agentFromEquation:
             ChemText(markup: q.reaction.equation, size: 19, weight: .semibold)
                 .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.center)
+        case .nameToAgent:
+            VStack(spacing: 6) {
+                Text(q.reaction.name).font(.system(size: 26, weight: .bold, design: .rounded))
+                    .multilineTextAlignment(.center)
+                Text("（\(q.reaction.kind.rawValue)）").font(.subheadline).foregroundStyle(.secondary)
+            }
         }
     }
     @ViewBuilder func choiceView(_ choice: String) -> some View {
@@ -300,7 +312,7 @@ struct QuizView: View {
         case .equation:
             let cs = makeChoices(correct: r.equation, key: \.equation, from: r)
             q = QuizQuestion(reaction: r, choices: cs, correct: r.equation)
-        case .agentFromEquation:
+        case .agentFromEquation, .nameToAgent:
             // agentLabel is unique enough except duplicates: use agent+note as choice string; distractors exclude same agent string
             let cs = makeChoices(correct: r.agentLabel, key: \.agentLabel, from: r)
             q = QuizQuestion(reaction: r, choices: cs, correct: r.agentLabel)
