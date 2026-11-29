@@ -47,5 +47,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete redox-v1.1 --yes --cleanup-tag || true
-          gh release create redox-v1.1 build/Redox-unsigned.ipa --title "Redox v1.1" --notes "Unsigned IPA for Redox (half-reaction study app). Re-sign before installing."
+          gh release delete redox-v1.2 --yes --cleanup-tag || true
+          gh release create redox-v1.2 build/Redox-unsigned.ipa --title "Redox v1.2" --notes "Unsigned IPA for Redox (half-reaction study app). Re-sign before installing."
