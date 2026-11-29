@@ -1,0 +1,43 @@
+name: Build Redox unsigned IPA
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Redox/**'
+      - 'tools/generate_redox_icon.py'
+      - '.github/workflows/build-redox.yml'
+  pull_request:
+  workflow_dispatch:
+jobs:
+  build-unsigned-ipa:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate AppIcon
+        run: python3 tools/generate_redox_icon.py
+      - name: Select Xcode 26
+        run: |
+          ls /Applications | grep -i xcode || true
+          if [ -d /Applications/Xcode_26.5.app ]; then sudo xcode-select -s /Applications/Xcode_26.5.app/Contents/Developer;
+          elif [ -d /Applications/Xcode_26.app ]; then sudo xcode-select -s /Applications/Xcode_26.app/Contents/Developer; fi
+          xcodebuild -version
+      - name: Archive (Release, no code signing)
+        run: |
+          xcodebuild archive -project Redox/Redox.xcodeproj -scheme Redox -configuration Release -destination 'generic/platform=iOS' -archivePath build/Redox.xcarchive -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+      - name: Package unsigned .ipa
+        run: |
+          APP_PATH="build/Redox.xcarchive/Products/Applications/Redox.app"
+          test -d "$APP_PATH" || { echo "ERROR: $APP_PATH not found"; ls -R build/Redox.xcarchive; exit 1; }
+          rm -rf build/Payload build/Redox-unsigned.ipa
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/
+          (cd build && zip -r -y Redox-unsigned.ipa Payload)
+          ls -lh build/Redox-unsigned.ipa
+      - name: Upload unsigned .ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: Redox-unsigned
+          path: build/Redox-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
