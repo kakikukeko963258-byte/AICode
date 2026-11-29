@@ -8,6 +8,8 @@ on:
       - '.github/workflows/build-redox.yml'
   pull_request:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build-unsigned-ipa:
     runs-on: macos-26
@@ -41,3 +43,9 @@ jobs:
           path: build/Redox-unsigned.ipa
           if-no-files-found: error
           retention-days: 30
+      - name: Publish IPA as Release (public direct download, no login needed)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete redox-v1.0 --yes --cleanup-tag || true
+          gh release create redox-v1.0 build/Redox-unsigned.ipa --title "Redox v1.0" --notes "Unsigned IPA for Redox (half-reaction study app). Re-sign before installing."
