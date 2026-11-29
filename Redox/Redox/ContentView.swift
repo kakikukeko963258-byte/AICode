@@ -54,16 +54,21 @@ struct ReactionListView: View {
                                 ForEach(items) { r in
                                     VStack(alignment: .leading, spacing: 8) {
                                         HStack(alignment: .top) {
-                                            ChemText(markup: r.agentLabel, size: 20, weight: .bold)
-                                            Spacer()
                                             Text(kind.rawValue).font(.caption.bold())
                                                 .padding(.horizontal, 8).padding(.vertical, 4)
                                                 .background(kind == .oxidant ? Color.blue.opacity(0.18) : Color.orange.opacity(0.20), in: Capsule())
+                                            Spacer()
                                             StarButton(id: r.id)
                                         }
-                                        HStack(spacing: 6) {
-                                            Text("生成物").font(.caption).foregroundStyle(.secondary)
-                                            ChemText(markup: r.product, size: 16)
+                                        HStack(alignment: .center, spacing: 8) {
+                                            ChemText(markup: r.agentLabel, size: 22, weight: .bold)
+                                                .frame(maxWidth: .infinity, alignment: .center)
+                                                .multilineTextAlignment(.center)
+                                            Image(systemName: "arrow.right")
+                                                .font(.title3.bold()).foregroundStyle(.teal)
+                                            ChemText(markup: r.product, size: 22, weight: .bold)
+                                                .frame(maxWidth: .infinity, alignment: .center)
+                                                .multilineTextAlignment(.center)
                                         }
                                         Divider()
                                         ChemText(markup: r.equation, size: 15)
