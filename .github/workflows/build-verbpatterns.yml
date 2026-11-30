@@ -1,0 +1,51 @@
+name: Build VerbPatterns unsigned IPA
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'VerbPatterns/**'
+      - 'tools/generate_verb_icon.py'
+      - '.github/workflows/build-verbpatterns.yml'
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build-unsigned-ipa:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate AppIcon
+        run: python3 tools/generate_verb_icon.py
+      - name: Select Xcode 26
+        run: |
+          ls /Applications | grep -i xcode || true
+          if [ -d /Applications/Xcode_26.5.app ]; then sudo xcode-select -s /Applications/Xcode_26.5.app/Contents/Developer;
+          elif [ -d /Applications/Xcode_26.app ]; then sudo xcode-select -s /Applications/Xcode_26.app/Contents/Developer; fi
+          xcodebuild -version
+      - name: Archive (Release, no code signing)
+        run: |
+          xcodebuild archive -project VerbPatterns/VerbPatterns.xcodeproj -scheme VerbPatterns -configuration Release -destination 'generic/platform=iOS' -archivePath build/VerbPatterns.xcarchive -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+      - name: Package unsigned .ipa
+        run: |
+          APP_PATH="build/VerbPatterns.xcarchive/Products/Applications/VerbPatterns.app"
+          test -d "$APP_PATH" || { echo "ERROR: $APP_PATH not found"; ls -R build/VerbPatterns.xcarchive; exit 1; }
+          rm -rf build/Payload build/VerbPatterns-unsigned.ipa
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/
+          (cd build && zip -r -y VerbPatterns-unsigned.ipa Payload)
+          ls -lh build/VerbPatterns-unsigned.ipa
+      - name: Upload unsigned .ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: VerbPatterns-unsigned
+          path: build/VerbPatterns-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish IPA as Release (public direct download, no login needed)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete verbpatterns-v1.0 --yes --cleanup-tag || true
+          gh release create verbpatterns-v1.0 build/VerbPatterns-unsigned.ipa --title "VerbPatterns v1.0" --notes "Unsigned IPA for VerbPatterns (to-infinitive vs gerund study app). Re-sign before installing."
