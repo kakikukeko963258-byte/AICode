@@ -116,13 +116,14 @@ struct InitialsView: View {
 }
 
 enum QuizMode: String, CaseIterable, Identifiable {
-    case judge, meaningToWord, wordToMeaning
+    case judge, meaningToWord, wordToMeaning, initialsGerund
     var id: String { rawValue }
     var title: String {
         switch self {
         case .judge: return "to か -ing か"
         case .meaningToWord: return "意味 → 単語・熟語"
         case .wordToMeaning: return "単語・熟語 → 意味"
+        case .initialsGerund: return "頭文字から推測（-ingだけ）"
         }
     }
     var subtitle: String {
@@ -130,6 +131,7 @@ enum QuizMode: String, CaseIterable, Identifiable {
         case .judge: return "①②③の動詞を見て、toだけ／-ingだけ／両方・意味違い を当てる（3択）"
         case .meaningToWord: return "日本語の意味から、正しい単語・熟語を4択で当てる（全40問プール）"
         case .wordToMeaning: return "単語・熟語から、正しい意味を4択で当てる（全40問プール）"
+        case .initialsGerund: return "② -ingだけ13語の頭文字の並び（ADCE IFGS ASPM +E）で「？」の位置に入る単語を、意味ヒントから4択で当てる"
         }
     }
     var icon: String {
@@ -137,6 +139,7 @@ enum QuizMode: String, CaseIterable, Identifiable {
         case .judge: return "arrow.left.arrow.right.circle.fill"
         case .meaningToWord: return "character.book.closed.fill"
         case .wordToMeaning: return "text.book.closed.fill"
+        case .initialsGerund: return "textformat.abc"
         }
     }
 }
@@ -184,6 +187,7 @@ struct QuizView: View {
 
     var pool: [VerbEntry] {
         var base = (mode == .judge) ? VerbData.all.filter { $0.group != .idiom } : VerbData.all
+        if mode == .initialsGerund { base = VerbData.entries(.gerundOnly) }
         if starredOnly { let s = base.filter { stars.contains($0.id) }; if !s.isEmpty { base = s } }
         return base
     }
@@ -199,11 +203,11 @@ struct QuizView: View {
                 if let e = entry {
                     VStack(spacing: 10) {
                         Text(promptTitle).font(.subheadline).foregroundStyle(.secondary)
-                        Text(promptText(e)).font(.system(size: mode == .meaningToWord ? 24 : 28, weight: .bold, design: .rounded))
+                        Text(promptText(e)).font(.system(size: mode == .meaningToWord ? 24 : (mode == .initialsGerund ? 20 : 28), weight: .bold, design: .rounded))
                             .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                         Text(e.group.short).font(.caption.bold()).padding(.horizontal, 8).padding(.vertical, 4)
                             .background(e.group.color.opacity(0.18), in: Capsule())
-                            .opacity(mode == .judge ? 0 : 1)
+                            .opacity((mode == .judge || mode == .initialsGerund) ? 0 : 1)
                     }.padding().cardStyle().frame(maxWidth: .infinity)
                     VStack(spacing: 10) {
                         ForEach(choices, id: \.self) { c in
@@ -237,9 +241,19 @@ struct QuizView: View {
         case .judge: return "この動詞が取るのは？"
         case .meaningToWord: return "この意味の単語・熟語は？"
         case .wordToMeaning: return "この単語・熟語の意味は？"
+        case .initialsGerund: return "頭文字の並びで「？」に入るのは？（意味ヒントつき）"
         }
     }
-    func promptText(_ e: VerbEntry) -> String { mode == .meaningToWord ? e.meaning : e.word }
+    func promptText(_ e: VerbEntry) -> String {
+        switch mode {
+        case .meaningToWord: return e.meaning
+        case .initialsGerund:
+            let seq = VerbData.entries(.gerundOnly)
+            let letters = seq.map { $0.id == e.id ? "？" : $0.initial }
+            return letters.joined(separator: " ") + "\n意味：\(e.meaning)"
+        default: return e.word
+        }
+    }
     func bg(_ c: String) -> Color {
         guard let s = selected else { return Color.primary.opacity(0.06) }
         if c == correct { return .green.opacity(0.22) }
@@ -258,6 +272,8 @@ struct QuizView: View {
             correct = e.word; choices = makeChoices(correct: e.word, key: \.word)
         case .wordToMeaning:
             correct = e.meaning; choices = makeChoices(correct: e.meaning, key: \.meaning, groupOnly: e.group)
+        case .initialsGerund:
+            correct = e.word; choices = makeChoices(correct: e.word, key: \.word, groupOnly: .gerundOnly)
         }
     }
     func makeChoices(correct: String, key: KeyPath<VerbEntry, String>, groupOnly: VerbGroup? = nil) -> [String] {
