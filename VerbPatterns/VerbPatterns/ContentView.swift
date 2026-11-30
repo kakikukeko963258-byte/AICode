@@ -32,7 +32,8 @@ struct EntryCard: View {
                     Text(e.word).font(.title3.bold())
                     Text(e.meaning).font(.subheadline).foregroundStyle(.secondary)
                 }
-                Spacer(); StarButton(id: e.id)
+                Spacer()
+                StarButton(id: e.id)
             }
             Text(e.example).font(.body.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
             Text(e.exampleJP).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -90,16 +91,18 @@ struct InitialsView: View {
                             Text(g.initialsTitle).font(.system(size: 26, weight: .black, design: .rounded)).foregroundStyle(g.color)
                             Text(g.memoNote).font(.subheadline).fixedSize(horizontal: false, vertical: true)
                             Divider()
-                            ForEach(Array(VerbData.entries(g).enumerated()), id: \.element.id) { idx, e in
+                            ForEach(Array(VerbData.entries(g).indices), id: \.self) { idx in
+                                let e = VerbData.entries(g)[idx]
                                 HStack(spacing: 12) {
                                     Text("\(idx + 1)").font(.caption.bold()).foregroundStyle(.secondary).frame(width: 22)
-                                    Text(e.initial).font(.title3.black()).foregroundStyle(.white)
+                                    Text(e.initial).font(.title3.weight(.black)).foregroundStyle(.white)
                                         .frame(width: 34, height: 34).background(g.color, in: RoundedRectangle(cornerRadius: 9))
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(e.word).font(.body.bold())
                                         Text(e.meaning).font(.caption).foregroundStyle(.secondary)
                                     }
-                                    Spacer(); StarButton(id: e.id)
+                                    Spacer()
+                StarButton(id: e.id)
                                 }
                             }
                         }.padding().cardStyle()
@@ -154,7 +157,8 @@ struct QuizHomeView: View {
                                     Text(mode.title).font(.headline).foregroundStyle(.primary)
                                     Text(mode.subtitle).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.leading)
                                 }
-                                Spacer(); Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundStyle(.tertiary)
                             }.padding().cardStyle()
                         }.buttonStyle(.plain)
                     }
@@ -187,7 +191,8 @@ struct QuizView: View {
         ScrollView {
             VStack(spacing: 16) {
                 HStack {
-                    Text("スコア \(score) / \(total)").font(.headline); Spacer()
+                    Text("スコア \(score) / \(total)").font(.headline)
+                    Spacer()
                     if streak >= 2 { Text("🔥 \(streak)連続正解").font(.subheadline.bold()).foregroundStyle(.orange) }
                     if let e = entry { StarButton(id: e.id) }
                 }.padding().cardStyle()
