@@ -49,3 +49,5 @@ jobs:
         run: |
           gh release delete verbpatterns-v1.0 --yes --cleanup-tag || true
           gh release create verbpatterns-v1.0 build/VerbPatterns-unsigned.ipa --title "VerbPatterns v1.0" --notes "Unsigned IPA for VerbPatterns (to-infinitive vs gerund study app). Re-sign before installing."
+
+# retry 1
