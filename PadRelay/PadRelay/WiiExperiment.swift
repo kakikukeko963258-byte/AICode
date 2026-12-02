@@ -5,7 +5,12 @@ import GameController
 /// タイムスタンプ付きイベントログ（実験画面と中継エンジンで共有）。
 /// 「何が・いつ起きたか」を実機で目視確認するためのもの。
 final class EventLog: ObservableObject {
-    @Published private(set) var lines: [String] = []
+    struct Entry: Identifiable {
+        let id = UUID()
+        let text: String
+    }
+
+    @Published private(set) var entries: [Entry] = []
 
     private static let formatter: DateFormatter = {
         let f = DateFormatter()
@@ -14,12 +19,12 @@ final class EventLog: ObservableObject {
     }()
 
     func add(_ message: String) {
-        let line = "[\(Self.formatter.string(from: Date()))] \(message)"
+        let entry = Entry(text: "[\(Self.formatter.string(from: Date()))] \(message)")
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
-            self.lines.append(line)
-            if self.lines.count > 300 {
-                self.lines.removeFirst(self.lines.count - 300)
+            self.entries.append(entry)
+            if self.entries.count > 300 {
+                self.entries.removeFirst(self.entries.count - 300)
             }
         }
     }
@@ -119,8 +124,8 @@ struct WiiExperimentView: View {
     @StateObject private var scanner: BLEScanner
 
     init(engine: RelayEngine) {
-        self.engine = engine
-        self.log = engine.eventLog
+        _engine = ObservedObject(wrappedValue: engine)
+        _log = ObservedObject(wrappedValue: engine.eventLog)
         _scanner = StateObject(wrappedValue: BLEScanner(log: engine.eventLog))
     }
 
@@ -178,12 +183,12 @@ struct WiiExperimentView: View {
             }
 
             Section("イベントログ") {
-                if log.lines.isEmpty {
+                if log.entries.isEmpty {
                     Text("—")
                         .foregroundStyle(.secondary)
                 } else {
-                    ForEach(Array(log.lines.enumerated()), id: \.offset) { _, line in
-                        Text(line)
+                    ForEach(log.entries) { entry in
+                        Text(entry.text)
                             .font(.caption.monospaced())
                     }
                 }
