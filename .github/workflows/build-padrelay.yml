@@ -1,4 +1,5 @@
 # Build PadRelay to an unsigned .ipa on a GitHub-hosted macOS runner.
+# Retry note: if a run dies with "job was not acquired by Runner", re-push to retry.
 # No signing certificates or secrets are used. The resulting .ipa is
 # unsigned; install it via LiveContainer / SideStore (they re-sign it).
 name: Build PadRelay unsigned IPA
