@@ -55,7 +55,6 @@ final class RelayEngine: ObservableObject {
         if let pad = controller.extendedGamepad {
             bindExtended(pad)
         } else if let micro = controller.microGamepad {
-            micro.reportsAbsoluteValues = true
             bindMicro(micro)
         }
     }
