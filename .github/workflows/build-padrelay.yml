@@ -38,6 +38,8 @@ jobs:
 
       - name: Archive (Release, no code signing)
         run: |
+          set -o pipefail
+          mkdir -p build
           xcodebuild archive \
             -project PadRelay/PadRelay.xcodeproj \
             -scheme PadRelay \
@@ -47,7 +49,12 @@ jobs:
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY=""
+            CODE_SIGN_IDENTITY="" 2>&1 | tee build/xcodebuild.log
+
+      - name: Surface build errors as annotations
+        if: failure()
+        run: |
+          grep -m 30 -E "error:" build/xcodebuild.log | sed 's/%/%25/g' | while IFS= read -r line; do echo "::error::$line"; done || true
 
       - name: Package unsigned .ipa from the archive
         run: |
